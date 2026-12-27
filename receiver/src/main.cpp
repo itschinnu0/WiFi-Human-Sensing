@@ -14,6 +14,8 @@
 
 #include "nvs_flash.h"
 
+#include <math.h>
+
 #include "wifi_credentials.h"
 
 // --------------------------------------------------
@@ -129,25 +131,27 @@ static void initialize_nvs()
 static void csi_callback(void *ctx, wifi_csi_info_t *data)
 {
     if (data == nullptr || data->buf == nullptr)
-    {
         return;
-    }
 
-    ESP_LOGI(
-        TAG,
-        "CSI | MAC: " MACSTR " | RSSI: %d | Length: %d",
-        MAC2STR(data->mac),
+    printf(
+        "CSI | RSSI: %d dBm | Length: %u | "
+        "First word invalid: %s | MAC: " MACSTR "\n",
         data->rx_ctrl.rssi,
-        data->len);
+        data->len,
+        data->first_word_invalid ? "YES" : "NO",
+        MAC2STR(data->mac));
 
-    printf("CSI_DATA:");
+    // Print the first 32 raw bytes for inspection.
+    int count = data->len < 32 ? data->len : 32;
 
-    for (int i = 0; i < data->len; i++)
+    printf("RAW:");
+
+    for (int i = 0; i < count; i++)
     {
         printf(" %d", data->buf[i]);
     }
 
-    printf("\n");
+    printf("\n-----------------------------\n");
 }
 
 static void initialize_csi()
